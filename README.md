@@ -1,7 +1,19 @@
 # earmark
-Earmark is a command line program to edit audio file metadata. I tried a few programs that were out there that do this, but I didn't like any of them. So I decided to write my own. Its main usefulness is if you're running a headless media server like Ampache, Jellyfin, or something. It is essentially a command line interface to access the functions from the [TagLib](http://taglib.org/) C++ library.
 
-Earmark is extremely barebones right now, and I don't recommend running it until I improve it substantially. I've implemented basic filetype verification with libmagic, so it shouldn't corrupt files with incorrect extensions. I make no promises. As of right now, it cannot handle multiple tags of the same type being assigned at once, so if you supply any tag, whether it be artist, title, track, whatever, all the input files will be set to those tags respectively.
+Earmark is a powerful command line program to edit audio file metadata. Built on the [TagLib](http://taglib.org/) C++ library with libmagic for robust filetype verification, earmark provides comprehensive metadata editing capabilities for your audio collection.
+
+## ✨ Features
+
+- **Complete Tag Support**: Edit all standard tags (artist, album, title, genre, year, track)
+- **Cover Art Management**: Extract, strip, and manage embedded cover art
+- **JSON Import/Export**: Backup and batch-process metadata using JSON files  
+- **Interactive Mode**: Edit files individually with guided prompts
+- **Safety First**: Dry-run mode, confirmation prompts, and logging
+- **Configuration System**: Customize default behavior with config files
+- **Robust File Detection**: Uses libmagic to prevent file corruption
+- **Extensive Format Support**: Handles MP3, FLAC, MP4, Ogg, and many more formats
+- **Auto-numbering**: Automatically number tracks in sequence
+- **Verbose Output**: Detailed operation reporting and logging
 
 # Build
 Building earmark requires libmagic, TagLib, and [cxxopts](https://github.com/jarro2783/cxxopts).
@@ -10,19 +22,67 @@ If you're on a Debian based system, you can run `sudo apt update && sudo apt ins
 Once all of that's done, you can build by running this in the repository directory: `mkdir build; cd build; cmake ..; make`
 
 # Usage
-Using earmark is very simple. It takes arguments for specific tag types like artist, genre, track, album, and so on, and treats the following argument as the value for that tag. For instance, `earmark --genre "Metal" *.mp3` will change all mp3 files in the working directory to have Metal for the genre tag. You can also use short options combined like `earmark -pa "Iron Maiden" "Aces High.flac"`. The -p means print out all the tag information after any file operations are done, and the -a means that earmark will change the artist value. Short options that require arguments cannot be combined, so if you're changing more than one value at a time, you have to separate them like so: `earmark -g Metal -a "Iron Maiden"`
+
+## Quick Start
+
+```bash
+# Set basic tags
+earmark --artist "Led Zeppelin" --album "IV" *.mp3
+earmark -a "The Beatles" -g "Rock" *.flac
+
+# Interactive mode for precise editing
+earmark --interactive *.ogg
+
+# Extract cover art to a directory
+earmark --extract-cover ./covers *.mp3
+
+# Export metadata to JSON for backup
+earmark --export-json backup.json *.flac
+
+# Safe mode - see what would change first
+earmark --dry-run --artist "New Artist" *.wav
+```
+
+## Comprehensive Examples
+
+```bash
+# Complete album processing
+earmark --artist "Pink Floyd" \
+        --album "Dark Side of the Moon" \
+        --genre "Progressive Rock" \
+        --year 1973 \
+        --autonumber 1 \
+        --extract-cover ./covers \
+        --print --verbose \
+        *.flac
+
+# Clean up and reorganize
+earmark --strip-cover --export-json old-metadata.json *.mp3
+```
+
+See [USAGE.md](USAGE.md) for detailed documentation and examples.
 
 # Known Issues
-* Assigning the same tag more than once results in the last one being assigned
 * Some filetypes (such as TTA) that share a mimetype with other filetypes need parsing code
+* Cover art manipulation limited to FLAC, MP3, and MP4 formats currently
+* Batch JSON import not yet implemented (export works)
+
+# Recently Implemented ✅
+* ✅ Cover art extraction and stripping
+* ✅ Comprehensive logging with timestamps
+* ✅ Interactive mode for individual file editing
+* ✅ Configuration file system with user preferences
+* ✅ JSON metadata export capability
+* ✅ User confirmation and safety features (dry-run, force, etc.)
+* ✅ Verbose output with detailed operation reporting
+* ✅ Auto-numbering tracks from starting value
 
 # TODO
-* Add cover stripping/extracting feature (and broader tag stripping features)
-* Add filename/tag conversion features
-* Come up with a more coherent scheme for printing information about what earmark is doing and verifying changes with the user before modifying files
-* Add logging capability
-* Add interactive mode to input different data for individual files
-* Add config file defining standard operations used by individual users
-* Add the ability to import/export tag data to JSON or NFO
-* Add autocompletion features
-* Write a proper man page
+* Add cover art insertion from image files
+* Add filename/tag conversion features (filename ↔ tags)
+* Implement JSON import functionality
+* Add NFO file support
+* Add autocompletion features for bash/zsh
+* Write proper man page
+* Add batch operation templates
+* Add support for more cover art formats and edge cases

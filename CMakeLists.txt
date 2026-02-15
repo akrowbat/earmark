@@ -8,7 +8,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-set(CMAKE_CXX_FLAGS "-Wall -Wextra")
+set(CMAKE_CXX_FLAGS "-Wall -Wextra -Wno-unused-parameter")
 set(CMAKE_CXX_FLAGS_DEBUG "-g")
 set(CMAKE_CXX_FLAGS_RELEASE "-O3")
 
@@ -20,12 +20,27 @@ find_library(LIBMAGIC_LIBRARY magic REQUIRED)
 target_include_directories(earmark PRIVATE ${LIBMAGIC_INCLUDE_DIR})
 target_link_libraries(earmark PRIVATE ${LIBMAGIC_LIBRARY})
 
-# Include TagLib headers
-target_include_directories(earmark PRIVATE /usr/local/include/taglib)
+# Include TagLib headers - try both system and local install locations
+find_path(TAGLIB_INCLUDE_DIR 
+  NAMES taglib/fileref.h
+  PATHS /usr/include /usr/local/include
+  REQUIRED
+)
+target_include_directories(earmark PRIVATE ${TAGLIB_INCLUDE_DIR})
 
-# Link TagLib and zlib
-target_link_directories(earmark PRIVATE /usr/local/lib)
+# Find and link TagLib
+find_library(TAGLIB_LIBRARY 
+  NAMES tag taglib
+  PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu
+  REQUIRED
+)
+
+# Link required libraries
 find_package(ZLIB REQUIRED)
-target_link_libraries(earmark PRIVATE tag ZLIB::ZLIB)
+target_link_libraries(earmark PRIVATE 
+  ${TAGLIB_LIBRARY} 
+  ${LIBMAGIC_LIBRARY}
+  ZLIB::ZLIB
+)
 
 install(TARGETS earmark RUNTIME DESTINATION bin)
