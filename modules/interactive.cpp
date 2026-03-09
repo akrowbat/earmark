@@ -47,6 +47,13 @@ public:
             if (presets.count("year")) std::cout << "  (preset) " << presets.at("year") << std::endl;
             std::cout << "Track:  " << tag->track() << std::endl;
             if (presets.count("track")) std::cout << "  (preset) " << presets.at("track") << std::endl;
+            else if (presets.count("__autonumber")) {
+                try {
+                    int start = std::stoi(presets.at("__autonumber"));
+                    int tracknum = start + static_cast<int>(i);
+                    std::cout << "  (autonumber) " << tracknum << std::endl;
+                } catch (...) {}
+            }
             
             // Get user input for each field
             std::string input;
@@ -126,7 +133,8 @@ public:
             }
             
             // Track
-            if (!presets.count("track")) {
+            // If user provided an explicit track preset OR an autonumber start, we should not prompt.
+            if (!presets.count("track") && !presets.count("__autonumber")) {
                 std::cout << "Track [" << tag->track() << "]: ";
                 std::getline(std::cin, input);
                 if (input == "q") break;
