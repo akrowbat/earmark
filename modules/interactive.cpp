@@ -15,6 +15,10 @@ public:
         std::cout << "You can modify tags for each file individually." << std::endl;
         std::cout << "Press Enter to keep current, type 'q' to quit, 'n' for next file." << std::endl;
         
+        // We'll collect files that have pending modifications and save them in one confirmation step.
+        std::vector<TagLib::FileRef> pending_saves;
+        std::vector<std::string> pending_filenames;
+
         for (size_t i = 0; i < files.size(); ++i) {
             const std::string& filename = files[i];
             std::cout << "\n" << std::string(60, '=') << std::endl;
@@ -151,24 +155,36 @@ public:
                 try { tag->setTrack(std::stoi(presets.at("track"))); modified = true; } catch (...) {}
             }
             
-            // Save changes
+            // Queue changes for a single confirmation at the end
             if (modified) {
-                std::cout << "\nSave changes to this file? (y/N): ";
-                std::getline(std::cin, input);
-                if (input == "y" || input == "Y" || input == "yes") {
-                    if (file.save()) {
-                        std::cout << "Changes saved successfully!" << std::endl;
-                    } else {
-                        std::cerr << "Error saving changes!" << std::endl;
-                    }
-                } else {
-                    std::cout << "Changes discarded." << std::endl;
-                }
+                pending_saves.push_back(file);
+                pending_filenames.push_back(filename);
+                std::cout << "Changes queued for: " << filename << " (will ask to save after all files)." << std::endl;
             } else {
                 std::cout << "No changes made." << std::endl;
             }
         }
-        
+
+        // If there are pending saves, confirm once and apply
+        if (!pending_saves.empty()) {
+            std::cout << "\nThe following files have queued changes:\n";
+            for (const auto& fname : pending_filenames) std::cout << "  - " << fname << "\n";
+            std::cout << "\nSave all changes? (y/N): ";
+            std::string resp;
+            std::getline(std::cin, resp);
+            if (resp == "y" || resp == "Y" || resp == "yes") {
+                for (size_t i = 0; i < pending_saves.size(); ++i) {
+                    if (pending_saves[i].save()) {
+                        std::cout << "Saved: " << pending_filenames[i] << std::endl;
+                    } else {
+                        std::cerr << "Failed to save: " << pending_filenames[i] << std::endl;
+                    }
+                }
+            } else {
+                std::cout << "Discarded all queued changes." << std::endl;
+            }
+        }
+
         std::cout << "\nInteractive mode completed." << std::endl;
     }
 
