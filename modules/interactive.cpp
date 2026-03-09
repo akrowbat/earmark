@@ -184,19 +184,28 @@ public:
         if (!pending_saves.empty()) {
             std::cout << "\nThe following files have queued changes:\n";
             for (const auto& fname : pending_filenames) std::cout << "  - " << fname << "\n";
-            std::cout << "\nSave all changes? (y/N): ";
+
+            // Require an explicit yes/no answer. Do not accept blank input as 'no'.
             std::string resp;
-            std::getline(std::cin, resp);
-            if (resp == "y" || resp == "Y" || resp == "yes") {
-                for (size_t i = 0; i < pending_saves.size(); ++i) {
-                    if (pending_saves[i].save()) {
-                        std::cout << "Saved: " << pending_filenames[i] << std::endl;
-                    } else {
-                        std::cerr << "Failed to save: " << pending_filenames[i] << std::endl;
+            while (true) {
+                std::cout << "\nSave all changes? (y/n): ";
+                std::getline(std::cin, resp);
+                // normalize
+                if (resp == "y" || resp == "Y" || resp == "yes" || resp == "YES" || resp == "Yes") {
+                    for (size_t i = 0; i < pending_saves.size(); ++i) {
+                        if (pending_saves[i].save()) {
+                            std::cout << "Saved: " << pending_filenames[i] << std::endl;
+                        } else {
+                            std::cerr << "Failed to save: " << pending_filenames[i] << std::endl;
+                        }
                     }
+                    break;
+                } else if (resp == "n" || resp == "N" || resp == "no" || resp == "NO" || resp == "No") {
+                    std::cout << "Discarded all queued changes." << std::endl;
+                    break;
+                } else {
+                    std::cout << "Please answer 'y' or 'n'." << std::endl;
                 }
-            } else {
-                std::cout << "Discarded all queued changes." << std::endl;
             }
         }
 
