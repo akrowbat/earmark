@@ -553,6 +553,15 @@ int main(int argc, char **argv) {
             presets["track"] = std::to_string(operations.track);
         }
 
+        // As an extra fallback, also check the parsed options object in case
+        // cxxopts parsed --autonumber but operations flags weren't set for some reason.
+        // (This keeps argument parsing centralized while ensuring interactive gets the value.)
+        try {
+            if (!presets.count("__autonumber") && result.count("autonumber")) {
+                presets["__autonumber"] = std::to_string(result["autonumber"].as<int>());
+            }
+        } catch (...) {}
+
         InteractiveMode::run_interactive_mode(input_files, presets);
         // After interactive mode, skip the batch operations
         if (print_flag) {
