@@ -23,6 +23,28 @@ Once all of that's done, you can build by running this in the repository directo
 
 # Usage
 
+See docs/INTERACTIVE.md for interactive-mode details.
+
+## Quick Start
+
+```bash
+# Set basic tags
+earmark --artist "Led Zeppelin" --album "IV" *.mp3
+earmark -a "The Beatles" -g "Rock" *.flac
+
+# Interactive mode for precise editing
+earmark --interactive *.ogg
+
+# Extract cover art to a directory
+earmark --extract-cover ./covers *.mp3
+
+# Export metadata to JSON for backup
+earmark --export-json backup.json *.flac
+
+# Safe mode - see what would change first
+earmark --dry-run --artist "New Artist" *.wav
+```
+
 ## Quick Start
 
 ```bash
