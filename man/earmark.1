@@ -1,0 +1,123 @@
+.TH EARMARK 1 "2026-03-09" "earmark" "User Commands"
+.SH NAME
+earmark \- edit audio file metadata from the command line
+.SH SYNOPSIS
+.B earmark
+.RI "[OPTION]..." "[FILE]..."
+.SH DESCRIPTION
+Earmark is a command-line utility to view and modify audio file metadata (tags) using TagLib. It supports batch operations, interactive editing, cover art extraction/removal, JSON export, and automatic track numbering.
+
+You typically provide one or more FILE paths (wildcards allowed by your shell). When run with --interactive, earmark steps through files and prompts for per-file values.
+.SH OPTIONS
+.TP
+.BR -a ", " --artist " VALUE"
+Set the Artist tag for the specified files.
+.TP
+.BR -g ", " --genre " VALUE"
+Set the Genre tag.
+.TP
+.BR -l ", " --album " VALUE"
+Set the Album tag.
+.TP
+.BR -k ", " --track " N
+Set the Track number.
+.TP
+.BR -t ", " --title " VALUE"
+Set the Title tag.
+.TP
+.BR -y ", " --year " N
+Set the Year tag.
+.TP
+.BR --autonumber " N"
+Autonumber tracks, starting with N and incrementing by 1 for each file in the order provided.
+.TP
+.BR --extract-cover " DIR"
+Extract embedded cover art to DIR (creates directory if needed).
+.TP
+.BR --strip-cover
+Remove embedded cover art from files.
+.TP
+.BR --add-cover " FILE"
+Add cover art from an image FILE (not all formats supported).
+.TP
+.BR --export-json " FILE"
+Export metadata for input files to FILE in JSON format.
+.TP
+.BR --import-json " FILE"
+Import metadata from a JSON file (experimental / not implemented).
+.TP
+.BR --strip
+Remove all metadata from input files before applying other operations.
+.TP
+.BR -p ", " --print
+Print file tags after processing.
+.TP
+.BR -i ", " --interactive
+Run interactive mode. Displays current tags and prompts for fields that were not provided on the command line. If --autonumber is provided, interactive mode treats track as preset and will not prompt for track numbers (it displays the computed autonumber for each file).
+.TP
+.BR --dry-run
+Simulate changes; do not write anything to files.
+.TP
+.BR --force
+Skip confirmation prompts (apply changes immediately).
+.TP
+.BR -v ", " --verbose
+Enable verbose logging output.
+.TP
+.BR --log " FILE"
+Append operation logs to FILE.
+.TP
+.BR --config
+Show current configuration values.
+.TP
+.BR --create-config
+Create a sample configuration file in the current directory.
+.TP
+.BR -h ", " --help
+Show help/usage information and exit.
+.SH INTERACTIVE MODE DETAILS
+When run with --interactive, earmark displays per-file tags and prompts for values. Any field provided on the command line is shown as a preset and is not prompted for. Changes are queued during the interactive session and saved with a single confirmation prompt at the end.
+
+Autonumber: when --autonumber N is supplied, interactive mode will compute and display Track as N, N+1, ... (one per file) and will not prompt for Track.
+
+Controls while prompting:
+.TP
+Enter
+Keep the current value for the field.
+.TP
+q
+Quit interactive mode immediately; queued changes will be discarded.
+.TP
+n
+Skip the current file and move to the next one without queuing changes.
+.SH EXAMPLES
+.TP
+Set album and artist for a set of files:
+.nf
+earmark --artist "The Beatles" --album "Abbey Road" *.mp3
+.fi
+.TP
+Run interactive mode while auto-numbering tracks starting at 1:
+.nf
+earmark --autonumber 1 --interactive *.mp3
+.fi
+.TP
+Extract cover art to ./covers directory:
+.nf
+earmark --extract-cover ./covers *.flac
+.fi
+.SH FILES
+.TP
+.BR /etc/earmark/earmark.conf
+(optional) system-wide config (when supported by packaging)
+.TP
+.BR ~/.config/earmark/config
+(user configuration file)
+.SH EXIT STATUS
+The command exits with 0 on success, non-zero on error.
+.SH AUTHOR
+Written and maintained by the earmark project contributors.
+.SH BUGS
+Report bugs via the project's issue tracker. See README for links and contribution guidelines.
+.SH SEE ALSO
+TagLib(3), the project's README and docs directory for more examples.
