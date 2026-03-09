@@ -489,29 +489,6 @@ int main(int argc, char **argv) {
         operations.autonumber = result["autonumber"].as<int>();
     }
 
-    // Fallback: some shells expand wildcards into positional files which can leave
-    // options after positional arguments. If cxxopts didn't pick up --autonumber
-    // because it was placed after filenames, scan argv manually for it.
-    if (!operations.autonumber_set) {
-        for (int i = 1; i < argc; ++i) {
-            std::string arg = argv[i];
-            if (arg.rfind("--autonumber=", 0) == 0) {
-                try {
-                    operations.autonumber = std::stoi(arg.substr(13));
-                    operations.autonumber_set = true;
-                    break;
-                } catch (...) {}
-            }
-            if (arg == "--autonumber" && i + 1 < argc) {
-                try {
-                    operations.autonumber = std::stoi(argv[i+1]);
-                    operations.autonumber_set = true;
-                    break;
-                } catch (...) {}
-            }
-        }
-    }
-
     // Parse other operations
     if (result.count("strip")) operations.strip_metadata = true;
     if (result.count("extract-cover")) {
