@@ -536,7 +536,19 @@ int main(int argc, char **argv) {
 
     // Handle interactive mode
     if (interactive_flag) {
-        InteractiveMode::run_interactive_mode(input_files);
+        // Build presets map from the command-line-provided operations so interactive mode
+        // only prompts for fields that were NOT specified on the command line.
+        std::map<std::string,std::string> presets;
+        if (operations.title_set) presets["title"] = operations.title;
+        if (operations.artist_set) presets["artist"] = operations.artist;
+        if (operations.album_set) presets["album"] = operations.album;
+        if (operations.genre_set) presets["genre"] = operations.genre;
+        if (operations.year_set) presets["year"] = std::to_string(operations.year);
+        if (operations.track_set) presets["track"] = std::to_string(operations.track);
+        // autonumber is handled as track during processing; if autonumber is set, provide starting track
+        if (operations.autonumber_set) presets["track"] = std::to_string(operations.autonumber);
+
+        InteractiveMode::run_interactive_mode(input_files, presets);
         // After interactive mode, skip the batch operations
         if (print_flag) {
             for (const auto& file : input_files) {
