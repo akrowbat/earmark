@@ -546,7 +546,12 @@ int main(int argc, char **argv) {
         if (operations.year_set) presets["year"] = std::to_string(operations.year);
         if (operations.track_set) presets["track"] = std::to_string(operations.track);
         // autonumber is handled as track during processing; if autonumber is set, provide starting track
-        if (operations.autonumber_set) presets["track"] = std::to_string(operations.autonumber);
+        if (operations.autonumber_set) {
+            // provide autonumber start separately so interactive can increment per-file
+            presets["__autonumber"] = std::to_string(operations.autonumber);
+        } else if (operations.track_set) {
+            presets["track"] = std::to_string(operations.track);
+        }
 
         InteractiveMode::run_interactive_mode(input_files, presets);
         // After interactive mode, skip the batch operations

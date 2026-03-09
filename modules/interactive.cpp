@@ -143,7 +143,7 @@ public:
                 if (skip_file) continue;
             }
             
-            // Apply presets if present (only for display; actual write happens below if user saves)
+            // Apply presets if present. Support autonumbering via __autonumber key.
             if (presets.count("title")) { tag->setTitle(presets.at("title")); modified = true; }
             if (presets.count("artist")) { tag->setArtist(presets.at("artist")); modified = true; }
             if (presets.count("album")) { tag->setAlbum(presets.at("album")); modified = true; }
@@ -151,7 +151,14 @@ public:
             if (presets.count("year")) {
                 try { tag->setYear(std::stoi(presets.at("year"))); modified = true; } catch (...) {}
             }
-            if (presets.count("track")) {
+            if (presets.count("__autonumber")) {
+                try {
+                    int start = std::stoi(presets.at("__autonumber"));
+                    int tracknum = start + static_cast<int>(i);
+                    tag->setTrack(tracknum);
+                    modified = true;
+                } catch (...) {}
+            } else if (presets.count("track")) {
                 try { tag->setTrack(std::stoi(presets.at("track"))); modified = true; } catch (...) {}
             }
             
