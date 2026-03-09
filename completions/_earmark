@@ -1,0 +1,27 @@
+#compdef _earmark earmark
+
+_arguments \
+  '--artist=[Artist]:artist:' \
+  '--genre=[Genre]:genre:' \
+  '--album=[Album]:album:' \
+  '--track=[Track]:track:' \
+  '--title=[Title]:title:' \
+  '--year=[Year]:year:' \
+  '--autonumber=[N]:start number:' \
+  '--extract-cover=[DIR]:directory:_directories' \
+  '--strip-cover' \
+  '--add-cover=[FILE]:file:_files' \
+  '--export-json=[FILE]:file:_files' \
+  '--import-json=[FILE]:file:_files' \
+  '--strip' \
+  '--print' \
+  '--interactive' \
+  '--dry-run' \
+  '--force' \
+  '--verbose' \
+  '--log=[FILE]:file:_files' \
+  '--config' \
+  '--create-config' \
+  '--version' \
+  '--help' \
+  '*:files:_files'

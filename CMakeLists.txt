@@ -44,3 +44,18 @@ target_link_libraries(earmark PRIVATE
 )
 
 install(TARGETS earmark RUNTIME DESTINATION bin)
+
+# Install man page
+install(FILES man/earmark.1 DESTINATION share/man/man1)
+
+# Install completion scripts
+install(FILES completions/earmark.bash DESTINATION share/bash-completion/completions RENAME earmark)
+install(FILES completions/_earmark DESTINATION share/zsh/site-functions RENAME _earmark)
+install(FILES completions/earmark.fish DESTINATION share/fish/vendor_completions.d RENAME earmark.fish)
+
+# Add a simple 'install' target alias (for make convenience via CMake)
+add_custom_target(install-all
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target install
+    COMMENT "Build and install earmark and resources"
+)
+
