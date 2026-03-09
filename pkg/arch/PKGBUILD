@@ -1,0 +1,29 @@
+# Maintainer: you
+pkgname=earmark
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Command-line audio metadata editor"
+arch=(x86_64)
+url="https://example.org/earmark"
+license=(MIT)
+depends=(taglib libmagic)
+makedepends=(cmake gcc make)
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  mkdir -p build
+  cd build
+  cmake ..
+  make
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver/build"
+  install -Dm755 earmark "$pkgdir/usr/bin/earmark"
+  # install man page
+  install -Dm644 ../man/earmark.1 "$pkgdir/usr/share/man/man1/earmark.1"
+  mkdir -p "$pkgdir/usr/share/doc/$pkgname"
+  install -Dm644 ../README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

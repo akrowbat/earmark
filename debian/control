@@ -1,0 +1,13 @@
+Source: earmark
+Section: utils
+Priority: optional
+Maintainer: you <you@example.com>
+Build-Depends: debhelper (>= 11), cmake, libtag1-dev, libmagic-dev, g++
+Standards-Version: 4.5.0
+Homepage: https://example.org/earmark
+
+Package: earmark
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Command-line audio metadata editor
+ Earmark edits tags, extracts cover art, and provides interactive editing.
