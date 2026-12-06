@@ -371,6 +371,9 @@ int main(int argc, char **argv) {
     
     TagLib::FileRef::addFileTypeResolver(new MimeResolver());
 
+    // Version string (update as part of releases)
+    static const std::string EARMARK_VERSION = "0.1.0";
+
     cxxopts::Options options("earmark", "Edit audio metadata");
 
     options.add_options()
@@ -400,6 +403,7 @@ int main(int argc, char **argv) {
         ("force",           "Skip confirmation prompts")
         ("v,verbose",       "Verbose output")
         ("log",             "Log file path", cxxopts::value<std::string>())
+        ("version",         "Show version information")
         
         // Configuration options
         ("config",          "Show current configuration")
@@ -415,6 +419,11 @@ int main(int argc, char **argv) {
     
     if (result.count("help")) {
         print_help_info();
+        return 0;
+    }
+
+    if (result.count("version")) {
+        std::cout << "earmark " << EARMARK_VERSION << std::endl;
         return 0;
     }
     
