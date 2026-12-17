@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.10)
-project(earmark LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.18)
+project(earmark VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,11 +8,15 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-set(CMAKE_CXX_FLAGS "-Wall -Wextra -Wno-unused-parameter")
-set(CMAKE_CXX_FLAGS_DEBUG "-g")
-set(CMAKE_CXX_FLAGS_RELEASE "-O3")
+add_executable(earmark
+  main.cpp
+  modules/config.cpp
+  modules/filetype.cpp
+  modules/interactive.cpp
+)
 
-add_executable(earmark main.cpp)
+target_compile_options(earmark PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_compile_definitions(earmark PRIVATE EARMARK_VERSION="${PROJECT_VERSION}")
 
 # Include libmagic
 find_path(LIBMAGIC_INCLUDE_DIR magic.h REQUIRED)
@@ -21,7 +25,7 @@ target_include_directories(earmark PRIVATE ${LIBMAGIC_INCLUDE_DIR})
 target_link_libraries(earmark PRIVATE ${LIBMAGIC_LIBRARY})
 
 # Include TagLib headers - try both system and local install locations
-find_path(TAGLIB_INCLUDE_DIR 
+find_path(TAGLIB_INCLUDE_DIR
   NAMES taglib/fileref.h
   PATHS /usr/include /usr/local/include
   REQUIRED
@@ -29,16 +33,16 @@ find_path(TAGLIB_INCLUDE_DIR
 target_include_directories(earmark PRIVATE ${TAGLIB_INCLUDE_DIR})
 
 # Find and link TagLib
-find_library(TAGLIB_LIBRARY 
+find_library(TAGLIB_LIBRARY
   NAMES tag taglib
-  PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu
+  PATHS /usr/lib /usr/local/lib
   REQUIRED
 )
 
 # Link required libraries
 find_package(ZLIB REQUIRED)
-target_link_libraries(earmark PRIVATE 
-  ${TAGLIB_LIBRARY} 
+target_link_libraries(earmark PRIVATE
+  ${TAGLIB_LIBRARY}
   ${LIBMAGIC_LIBRARY}
   ZLIB::ZLIB
 )
@@ -58,4 +62,3 @@ add_custom_target(install-all
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target install
     COMMENT "Build and install earmark and resources"
 )
-

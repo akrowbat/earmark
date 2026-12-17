@@ -86,25 +86,23 @@ See [USAGE.md](USAGE.md) for detailed documentation and examples.
 
 # Known Issues
 * Some filetypes (such as TTA) that share a mimetype with other filetypes need parsing code
-* Cover art manipulation limited to FLAC, MP3, and MP4 formats currently
-* Batch JSON import not yet implemented (export works)
+* Cover art manipulation supports FLAC, MP3, MP4, WAV, and AIFF files
+* Unsupported file types are skipped with an error instead of aborting the whole batch
 
 # Recently Implemented ✅
-* ✅ Cover art extraction and stripping
+* ✅ Cover art extraction, stripping, and insertion
 * ✅ Comprehensive logging with timestamps
 * ✅ Interactive mode for individual file editing
 * ✅ Configuration file system with user preferences
-* ✅ JSON metadata export capability
+* ✅ JSON metadata export and import (with proper escaping/unescaping)
 * ✅ User confirmation and safety features (dry-run, force, etc.)
 * ✅ Verbose output with detailed operation reporting
 * ✅ Auto-numbering tracks from starting value
+* ✅ Shell completions for bash, zsh, and fish
 
 # TODO
-* Add cover art insertion from image files
 * Add filename/tag conversion features (filename ↔ tags)
-* Implement JSON import functionality
 * Add NFO file support
-* Add autocompletion features for bash/zsh
 * Write proper man page
 * Add batch operation templates
 * Add support for more cover art formats and edge cases

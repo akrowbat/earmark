@@ -1,3 +1,5 @@
+#include "filetype.hpp"
+
 #include <taglib/fileref.h>
 #include <taglib/aifffile.h>
 #include <taglib/apefile.h>
@@ -32,42 +34,6 @@
 #include <fstream>
 
 
-enum class MimeType
-{
-	AIFF,
-	APE,
-	ASF,
-	DSDIFF,
-	DSF,
-	FLAC,
-	IT,
-	MOD,
-	M4A,
-	MP4,
-	MP4_VIDEO,
-	MPC,
-	MPEG,
-	OCTET,
-	OGG,
-	OGG_FLAC,
-	OGG_OPUS,
-	OGG_SPEEX,
-	OGG_VORBIS,
-	// RIFF,
-	S3M,
-	SHORTEN,
-	TrueAudio,
-	// WAV,
-	WAVPACK,
-	WMA,
-	XM,
-	UNKNOWN,
-	// Ignore types
-	Directory,
-	Image,
-	PlainText,
-};
-
 MimeType mime_from_string(const std::string& mime) {
 	static const std::unordered_map<std::string, MimeType> mime_map = {
 		{"audio/aiff", MimeType::AIFF},
@@ -98,8 +64,9 @@ MimeType mime_from_string(const std::string& mime) {
 			Ogg codec detection to figure out what these files are. */
 		// {"application/octet-stream", MimeType::TTA},
 		{"audio/x-tta", MimeType::TrueAudio},
-		// {"audio/wav", MimeType::WAV},
-		// {"audio/x-wav", MimeType::WAV},
+		{"audio/wav", MimeType::WAV},
+		{"audio/x-wav", MimeType::WAV},
+		{"audio/vnd.wave", MimeType::WAV},
 		{"audio/x-wavpack", MimeType::WAVPACK},
 		{"audio/x-ms-wma", MimeType::WMA},
 		{"audio/x-xm", MimeType::XM},
@@ -178,20 +145,22 @@ MimeType mime_from_string(const std::string& mime) {
 
 std::string detect_mime(const char* fileName)
 {
-	magic_t magic = magic_open(MAGIC_MIME_TYPE);
+	// Keep a single magic handle alive for the process: loading the magic
+	// database is expensive and used to happen once per inspected file.
+	static magic_t magic = [] {
+		magic_t handle = magic_open(MAGIC_MIME_TYPE);
+		if (!handle) return static_cast<magic_t>(nullptr);
+		if (magic_load(handle, nullptr) != 0) {
+			magic_close(handle);
+			return static_cast<magic_t>(nullptr);
+		}
+		return handle;
+	}();
+
 	if (!magic) return "";
 
-	if (magic_load(magic, nullptr) != 0)
-	{
-		magic_close(magic);
-		return "";
-	}
-
 	const char* mime = magic_file(magic, fileName);
-	std::string result = mime ? mime : "";
-
-	magic_close(magic);
-	return result;
+	return mime ? mime : "";
 }
 
 MimeType detect_ogg_codec(const char* fileName)
@@ -199,12 +168,12 @@ MimeType detect_ogg_codec(const char* fileName)
 	std::ifstream input_file(fileName, std::ios::binary);
 	if (!input_file) return MimeType::UNKNOWN;
 
-	char header[4];
-	input_file.read(header, sizeof(header));
-	char buffer[54];
+	// Read the Ogg page header plus the start of the first packet, which is
+	// where the codec identification header lives.
+	char buffer[64];
 	input_file.read(buffer, sizeof(buffer));
 
-	std::string sig(buffer, input_file.gcount());
+	std::string sig(buffer, static_cast<size_t>(input_file.gcount()));
 
 	if (sig.find("vorbis") != std::string::npos) return MimeType::OGG_VORBIS;
 	else if (sig.find("OpusHead") != std::string::npos) return MimeType::OGG_OPUS;
@@ -221,7 +190,7 @@ MimeType detect_octet_codec(const char* fileName)
 	char header[4];
 	input_file.read(header, sizeof(header));
 
-	std::string sig(header, input_file.gcount());
+	std::string sig(header, static_cast<size_t>(input_file.gcount()));
 	if (sig.find("wvpk") != std::string::npos) return MimeType::WAVPACK;
 	else if (sig.find("TTA1") != std::string::npos) return MimeType::TrueAudio;
 	/*
@@ -233,97 +202,99 @@ MimeType detect_octet_codec(const char* fileName)
 	else return MimeType::UNKNOWN;
 }
 
-class MimeResolver : public TagLib::FileRef::FileTypeResolver
-{
-	public:
-		TagLib::File* createFile(const char* fileName,
+TagLib::File* MimeResolver::createFile(const char* fileName,
 									 bool readAudioProperties,
-									 TagLib::AudioProperties::ReadStyle style) const {
-		 std::string mime = detect_mime(fileName);
-		switch (mime_from_string(mime))
-		{
-			case MimeType::APE:
-				return new TagLib::APE::File(fileName, readAudioProperties, style);
-			case MimeType::ASF:
-				return new TagLib::ASF::File(fileName, readAudioProperties, style);
-			case MimeType::DSDIFF:
-				return new TagLib::DSDIFF::File(fileName, readAudioProperties, style);
-			case MimeType::DSF:
-				return new TagLib::DSF::File(fileName, readAudioProperties, style);
-			case MimeType::FLAC:
-				return new TagLib::FLAC::File(fileName, readAudioProperties, style);
-			case MimeType::IT:
-				return new TagLib::IT::File(fileName, readAudioProperties, style);
-			case MimeType::MOD:
-				return new TagLib::Mod::File(fileName, readAudioProperties, style);
-			case MimeType::M4A:
-				return new TagLib::MP4::File(fileName, readAudioProperties, style);
-			case MimeType::MP4:
-				return new TagLib::MP4::File(fileName, readAudioProperties, style);
-			case MimeType::MP4_VIDEO:
-				return new TagLib::MP4::File(fileName, readAudioProperties, style);
-			case MimeType::MPC:
-				return new TagLib::MPC::File(fileName, readAudioProperties, style);
-			case MimeType::MPEG:
-				return new TagLib::MPEG::File(fileName, readAudioProperties, style);
-			case MimeType::OCTET:
-				switch (detect_octet_codec(fileName))
-				{
-					case MimeType::WAVPACK:
-						return new TagLib::WavPack::File(fileName, readAudioProperties, style);
-					case MimeType::TrueAudio:
-						return new TagLib::TrueAudio::File(fileName, readAudioProperties, style);
-					default:
-						std::cerr << "ERROR: Unknown MIME type: " << mime << std::endl;
-						std::cerr << "File: " << fileName << std::endl;
-						exit(1);
-				}
-			case MimeType::OGG:
-				switch (detect_ogg_codec(fileName))
-				{
-					case MimeType::OGG_FLAC:
-						return new TagLib::Ogg::FLAC::File(fileName, readAudioProperties, style);
-					case MimeType::OGG_OPUS:
-						return new TagLib::Ogg::Opus::File(fileName, readAudioProperties, style);
-					case MimeType::OGG_SPEEX:
-						return new TagLib::Ogg::Speex::File(fileName, readAudioProperties, style);
-					case MimeType::OGG_VORBIS:
-						return new TagLib::Vorbis::File(fileName, readAudioProperties, style);
-					default:
-						std::cerr << "ERROR: Unknown MIME type: " << mime << std::endl;
-						std::cerr << "File: " << fileName << std::endl;
-						exit(1);
-				}
-			case MimeType::OGG_FLAC:
-				return new TagLib::Ogg::FLAC::File(fileName, readAudioProperties, style);
-			case MimeType::OGG_OPUS:
-				return new TagLib::Ogg::Opus::File(fileName, readAudioProperties, style);
-			case MimeType::OGG_SPEEX:
-				return new TagLib::Ogg::Speex::File(fileName, readAudioProperties, style);
-			case MimeType::OGG_VORBIS:
-				return new TagLib::Vorbis::File(fileName, readAudioProperties, style);
-			case MimeType::S3M:
-				return new TagLib::S3M::File(fileName, readAudioProperties, style);
-			case MimeType::SHORTEN:
-				return new TagLib::Shorten::File(fileName, readAudioProperties, style);
-			case MimeType::TrueAudio:
-				return new TagLib::TrueAudio::File(fileName, readAudioProperties, style);
-			case MimeType::WAVPACK:
-				return new TagLib::WavPack::File(fileName, readAudioProperties, style);
-			case MimeType::WMA:
-				return new TagLib::ASF::File(fileName, readAudioProperties, style);
-			case MimeType::XM:
-				return new TagLib::XM::File(fileName, readAudioProperties, style);
-			case MimeType::Directory:
-				return nullptr;
-			case MimeType::Image:
-				return nullptr;
-			case MimeType::PlainText:
-				return nullptr;
-			default:
-				std::cerr << "ERROR: Unkown MIME type: " << mime << std::endl;
-				std::cerr << "File: " << fileName << std::endl;
-				exit(1);
-		}
+									 TagLib::AudioProperties::ReadStyle style) const
+{
+	std::string mime = detect_mime(fileName);
+	MimeType type = mime_from_string(mime);
+
+	switch (type)
+	{
+		case MimeType::AIFF:
+			return new TagLib::RIFF::AIFF::File(fileName, readAudioProperties, style);
+		case MimeType::APE:
+			return new TagLib::APE::File(fileName, readAudioProperties, style);
+		case MimeType::ASF:
+			return new TagLib::ASF::File(fileName, readAudioProperties, style);
+		case MimeType::DSDIFF:
+			return new TagLib::DSDIFF::File(fileName, readAudioProperties, style);
+		case MimeType::DSF:
+			return new TagLib::DSF::File(fileName, readAudioProperties, style);
+		case MimeType::FLAC:
+			return new TagLib::FLAC::File(fileName, readAudioProperties, style);
+		case MimeType::IT:
+			return new TagLib::IT::File(fileName, readAudioProperties, style);
+		case MimeType::MOD:
+			return new TagLib::Mod::File(fileName, readAudioProperties, style);
+		case MimeType::M4A:
+			return new TagLib::MP4::File(fileName, readAudioProperties, style);
+		case MimeType::MP4:
+			return new TagLib::MP4::File(fileName, readAudioProperties, style);
+		case MimeType::MP4_VIDEO:
+			return new TagLib::MP4::File(fileName, readAudioProperties, style);
+		case MimeType::MPC:
+			return new TagLib::MPC::File(fileName, readAudioProperties, style);
+		case MimeType::MPEG:
+			return new TagLib::MPEG::File(fileName, readAudioProperties, style);
+		case MimeType::OCTET:
+			switch (detect_octet_codec(fileName))
+			{
+				case MimeType::WAVPACK:
+					return new TagLib::WavPack::File(fileName, readAudioProperties, style);
+				case MimeType::TrueAudio:
+					return new TagLib::TrueAudio::File(fileName, readAudioProperties, style);
+				default:
+					std::cerr << "ERROR: Unknown codec for MIME type: " << mime << std::endl;
+					std::cerr << "File: " << fileName << std::endl;
+					return nullptr;
+			}
+		case MimeType::OGG:
+			switch (detect_ogg_codec(fileName))
+			{
+				case MimeType::OGG_FLAC:
+					return new TagLib::Ogg::FLAC::File(fileName, readAudioProperties, style);
+				case MimeType::OGG_OPUS:
+					return new TagLib::Ogg::Opus::File(fileName, readAudioProperties, style);
+				case MimeType::OGG_SPEEX:
+					return new TagLib::Ogg::Speex::File(fileName, readAudioProperties, style);
+				case MimeType::OGG_VORBIS:
+					return new TagLib::Vorbis::File(fileName, readAudioProperties, style);
+				default:
+					std::cerr << "ERROR: Unknown Ogg codec for MIME type: " << mime << std::endl;
+					std::cerr << "File: " << fileName << std::endl;
+					return nullptr;
+			}
+		case MimeType::OGG_FLAC:
+			return new TagLib::Ogg::FLAC::File(fileName, readAudioProperties, style);
+		case MimeType::OGG_OPUS:
+			return new TagLib::Ogg::Opus::File(fileName, readAudioProperties, style);
+		case MimeType::OGG_SPEEX:
+			return new TagLib::Ogg::Speex::File(fileName, readAudioProperties, style);
+		case MimeType::OGG_VORBIS:
+			return new TagLib::Vorbis::File(fileName, readAudioProperties, style);
+		case MimeType::WAV:
+			return new TagLib::RIFF::WAV::File(fileName, readAudioProperties, style);
+		case MimeType::S3M:
+			return new TagLib::S3M::File(fileName, readAudioProperties, style);
+		case MimeType::SHORTEN:
+			return new TagLib::Shorten::File(fileName, readAudioProperties, style);
+		case MimeType::TrueAudio:
+			return new TagLib::TrueAudio::File(fileName, readAudioProperties, style);
+		case MimeType::WAVPACK:
+			return new TagLib::WavPack::File(fileName, readAudioProperties, style);
+		case MimeType::WMA:
+			return new TagLib::ASF::File(fileName, readAudioProperties, style);
+		case MimeType::XM:
+			return new TagLib::XM::File(fileName, readAudioProperties, style);
+		case MimeType::Directory:
+		case MimeType::Image:
+		case MimeType::PlainText:
+			// Not audio; let TagLib decline the file instead of killing the batch.
+			return nullptr;
+		default:
+			std::cerr << "ERROR: Unsupported or unknown MIME type: " << mime << std::endl;
+			std::cerr << "File: " << fileName << std::endl;
+			return nullptr;
 	}
-};
+}
